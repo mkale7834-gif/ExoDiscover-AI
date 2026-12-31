@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExoDiscover AI | 3D Space Explorer</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #050817;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #stars {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .navbar {
+            height: 75px;
+            padding: 0 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(130,160,255,0.15);
+            background: rgba(5,8,23,0.85);
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: bold;
+            color: #79caff;
+            letter-spacing: 1px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+            color: #aebbd9;
+            font-size: 14px;
+        }
+
+        .status {
+            color: #62e9b2;
+            font-size: 13px;
+        }
+
+        .container {
+            width: 88%;
+            max-width: 1300px;
+            margin: 45px auto;
+        }
+
+        .hero {
+            margin-bottom: 35px;
+        }
+
+        .eyebrow {
+            color: #6acbff;
+            font-size: 12px;
+            letter-spacing: 3px;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            font-size: clamp(35px, 5vw, 55px);
+            margin-bottom: 15px;
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, #61d8ff, #a78bfa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .subtitle {
+            color: #9daac8;
+            line-height: 1.8;
+            max-width: 650px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 25px;
+        }
+
+        .glass-card {
+            background: rgba(18,28,58,0.68);
+            border: 1px solid rgba(112,153,255,0.2);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 15px 45px rgba(0,0,0,0.25);
+            backdrop-filter: blur(15px);
+        }
+
+        .card-title {
+            font-size: 17px;
+            margin-bottom: 20px;
+            color: #dceaff;
+        }
+
+        .planet-area {
+            position: relative;
+            width: 100%;
+            height: 440px;
+            overflow: hidden;
+            border-radius: 15px;
+            background: radial-gradient(
+                    ellipse at center,
+                    #17285a 0%,
+                    #0a1230 48%,
+                    #060a1b 100%
+            );
+        }
+
+        #planetCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        #planetCanvas:active {
+            cursor: grabbing;
+        }
+
+        .planet-label {
+            position: absolute;
+            bottom: 18px;
+            left: 20px;
+            color: #a9c9ff;
+            font-size: 12px;
+            pointer-events: none;
+        }
+
+        .hint {
+            position: absolute;
+            bottom: 18px;
+            right: 20px;
+            color: #8099c9;
+            font-size: 11px;
+            pointer-events: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-box {
+            padding: 20px;
+            border-radius: 14px;
+            background: rgba(53,80,140,0.18);
+            border: 1px solid rgba(112,153,255,0.13);
+            min-height: 105px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #91a5cd;
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-size: 19px;
+            color: #75d3ff;
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .analysis-card {
+            margin-top: 25px;
+        }
+
+        .analysis-result {
+            color: #65d9b1;
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+
+        .analysis-description {
+            color: #9daac8;
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        .chart-card {
+            margin-top: 25px;
+        }
+
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 360px;
+        }
+
+        .chart-status {
+            margin-top: 12px;
+            color: #9daac8;
+            font-size: 13px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 35px 10px;
+            color: #7182a8;
+            font-size: 12px;
+        }
+
+        @media(max-width: 850px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .container {
+                width: 92%;
+            }
+
+            .planet-area {
+                height: 350px;
+            }
+        }
+
+        @media(max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .glass-card {
+                padding: 17px;
+            }
+
+            .planet-area {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<canvas id="stars"></canvas>
+
+<nav class="navbar">
+    <div class="logo">✦ ExoDiscover AI</div>
+
+    <div class="nav-links">
+        <span>Home</span>
+        <span>3D Explorer</span>
+        <span>Analysis</span>
+    </div>
+
+    <div class="status" id="connectionStatus">
+        ● Connecting
+    </div>
+</nav>
+
+<main class="container">
+
+    <section class="hero">
+        <div class="eyebrow">ASTRONOMY • ARTIFICIAL INTELLIGENCE</div>
+
+        <h1>
+            Discover Worlds <span class="gradient-text">Beyond</span>
+        </h1>
+
+        <p class="subtitle">
+            Explore stellar systems and analyze potential exoplanet
+            transit signals using astronomical data and scientific methods.
+        </p>
+    </section>
+
+    <section class="main-grid">
+
+        <div class="glass-card">
+            <div class="card-title">
+                ✧ 3D Exoplanet Explorer
+            </div>
+
+            <div class="planet-area">
+                <canvas id="planetCanvas"></canvas>
+
+                <div class="planet-label">
+                    TIC 261136679 • ARTISTIC MODEL
+                </div>
+
+                <div class="hint">
+                    DRAG TO ROTATE
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <div class="card-title">
+                ✧ Mission Overview
+            </div>
+
+            <div class="stats-grid">
+
+                <div class="stat-box">
+                    <div class="stat-label">Target</div>
+                    <div class="stat-value" id="target">Loading...</div>
+                </div>
+
+                <div class="stat-box">
+                    <div class="stat-label">Detection Method</div>
+                    <div class="stat-value" id="method">Loading...</div>
+                </div>
+
+                <div class="stat-box">
+                    <div class="stat-label">Orbital Period</div>
+                    <div class="stat-value" id="period">Loading...</div>
+                </div>
+
+                <div class="stat-box">
+                    <div class="stat-label">Transit Duration</div>
+                    <div class="stat-value" id="duration">Loading...</div>
+                </div>
+
+                <div class="stat-box">
+                    <div class="stat-label">Analysis Status</div>
+                    <div class="stat-value">Preliminary</div>
+                </div>
+
+                <div class="stat-box">
+                    <div class="stat-label">Data Source</div>
+                    <div class="stat-value">NASA TESS</div>
+                </div>
+
+            </div>
+        </div>
+
+    </section>
+
+    <section class="glass-card analysis-card">
+
+        <div class="card-title">
+            ✧ Discovery Statistics
+        </div>
+
+        <div class="stats-grid">
+
+            <div class="stat-box">
+                <div class="stat-label">Target Star</div>
+                <div class="stat-value">Pi Mensae</div>
+            </div>
+
+            <div class="stat-box">
+                <div class="stat-label">BLS Power</div>
+                <div class="stat-value" id="blsPower">Loading...</div>
+            </div>
+
+            <div class="stat-box">
+                <div class="stat-label">Orbital Period</div>
+                <div class="stat-value" id="period2">Loading...</div>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="glass-card analysis-card">
+
+        <div class="card-title">
+            ✧ Scientific Analysis
+        </div>
+
+        <div class="analysis-result" id="result">
+            Loading analysis...
+        </div>
+
+        <p class="analysis-description" id="validation">
+            Waiting for analysis data...
+        </p>
+
+    </section>
+
+    <section class="glass-card chart-card">
+        <div class="card-title">
+            ✧ NASA TESS Light Curve
+        </div>
+
+        <p class="analysis-description" style="margin-bottom: 18px;">
+            Pi Mensae • TIC 261136679 • Normalized stellar brightness over time
+        </p>
+
+        <div class="chart-wrap">
+            <canvas id="lightCurveChart"></canvas>
+        </div>
+
+        <p class="chart-status" id="chartStatus">
+            Loading real TESS observations...
+        </p>
+    </section>
+
+</main>
+
+<footer class="footer">
+    ✦ ExoDiscover AI <br><br>
+    TESS Astronomy Data • Java Spring Boot • Databricks
+</footer>
+
+<script>
+
+    // =====================================
+    // 1. BACKGROUND STAR ANIMATION
+    // =====================================
+
+    const starCanvas = document.getElementById("stars");
+    const starCtx = starCanvas.getContext("2d");
+
+    let stars = [];
+
+    function createStars() {
+
+        starCanvas.width = window.innerWidth;
+        starCanvas.height = window.innerHeight;
+
+        stars = [];
+
+        for (let i = 0; i < 180; i++) {
+            stars.push({
+                x: Math.random() * starCanvas.width,
+                y: Math.random() * starCanvas.height,
+                radius: Math.random() * 1.5,
+                alpha: Math.random()
+            });
+        }
+    }
+
+    function animateStars() {
+
+        starCtx.clearRect(
+            0, 0,
+            starCanvas.width,
+            starCanvas.height
+        );
+
+        stars.forEach(star => {
+
+            starCtx.beginPath();
+
+            starCtx.arc(
+                star.x,
+                star.y,
+                star.radius,
+                0,
+                Math.PI * 2
+            );
+
+            starCtx.fillStyle =
+                `rgba(180,210,255,${star.alpha})`;
+
+            starCtx.fill();
+
+            star.alpha += (Math.random() - 0.5) * 0.025;
+
+            star.alpha = Math.max(
+                0.2,
+                Math.min(1, star.alpha)
+            );
+        });
+
+        requestAnimationFrame(animateStars);
+    }
+
+    createStars();
+    animateStars();
+
+
+    // =====================================
+    // 2. THREE.JS 3D PLANET
+    // =====================================
+
+    const planetCanvas = document.getElementById("planetCanvas");
+
+    let scene, camera, renderer;
+    let planet, ring, atmosphere;
+    let animationId;
+
+    let dragging = false;
+    let previousX = 0;
+    let previousY = 0;
+
+    let rotationSpeed = 0.004;
+    let targetRotationX = 0;
+    let targetRotationY = 0;
+
+    function createPlanet() {
+
+        if (typeof THREE === "undefined") {
+            console.error("Three.js could not load.");
+            document.querySelector(".planet-label").textContent =
+                "Three.js failed to load. Check your internet connection.";
+            return;
+        }
+
+        scene = new THREE.Scene();
+
+        camera = new THREE.PerspectiveCamera(
+            45,
+            1,
+            0.1,
+            100
+        );
+
+        camera.position.z = 4.8;
+
+        renderer = new THREE.WebGLRenderer({
+            canvas: planetCanvas,
+            alpha: true,
+            antialias: true
+        });
+
+        renderer.setPixelRatio(
+            Math.min(window.devicePixelRatio, 2)
+        );
+
+        renderer.setClearColor(0x000000, 0);
+
+        // Procedural planet texture
+
+        const textureCanvas = document.createElement("canvas");
+        textureCanvas.width = 1024;
+        textureCanvas.height = 512;
+
+        const ctx = textureCanvas.getContext("2d");
+
+        const gradient = ctx.createLinearGradient(
+            0, 0, 1024, 512
+        );
+
+        gradient.addColorStop(0, "#071c55");
+        gradient.addColorStop(0.5, "#2586d9");
+        gradient.addColorStop(1, "#101c5c");
+
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 1024, 512);
+
+        // Surface patterns
+
+        for (let i = 0; i < 180; i++) {
+
+            ctx.beginPath();
+
+            const x = Math.random() * 1024;
+            const y = Math.random() * 512;
+
+            ctx.ellipse(
+                x,
+                y,
+                12 + Math.random() * 55,
+                5 + Math.random() * 25,
+                Math.random() * Math.PI,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fillStyle =
+                `rgba(125,205,255,${0.12 + Math.random() * 0.25})`;
+
+            ctx.fill();
+        }
+
+        const texture = new THREE.CanvasTexture(textureCanvas);
+
+        // Planet sphere
+
+        const geometry = new THREE.SphereGeometry(
+            1.35,
+            96,
+            96
+        );
+
+        const material = new THREE.MeshPhongMaterial({
+            map: texture,
+            shininess: 35,
+            specular: new THREE.Color(0x336699)
+        });
+
+        planet = new THREE.Mesh(geometry, material);
+
+        scene.add(planet);
+
+        // Atmospheric glow
+
+        const atmosphereGeometry = new THREE.SphereGeometry(
+            1.43,
+            64,
+            64
+        );
+
+        const atmosphereMaterial = new THREE.MeshBasicMaterial({
+            color: 0x329dff,
+            transparent: true,
+            opacity: 0.12,
+            side: THREE.BackSide
+        });
+
+        atmosphere = new THREE.Mesh(
+            atmosphereGeometry,
+            atmosphereMaterial
+        );
+
+        scene.add(atmosphere);
+
+        // Orbital ring
+
+        const ringGeometry = new THREE.TorusGeometry(
+            1.85,
+            0.025,
+            16,
+            120
+        );
+
+        const ringMaterial = new THREE.MeshBasicMaterial({
+            color: 0x69caff,
+            transparent: true,
+            opacity: 0.7
+        });
+
+        ring = new THREE.Mesh(
+            ringGeometry,
+            ringMaterial
+        );
+
+        ring.rotation.x = Math.PI / 2.5;
+        ring.rotation.y = 0.25;
+
+        scene.add(ring);
+
+        // Lighting
+
+        const ambientLight = new THREE.AmbientLight(
+            0x8899cc,
+            1.1
+        );
+
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.PointLight(
+            0xffffff,
+            2.2
+        );
+
+        sunLight.position.set(4, 3, 5);
+        scene.add(sunLight);
+
+        const blueLight = new THREE.PointLight(
+            0x287dff,
+            1.3
+        );
+
+        blueLight.position.set(-4, -2, 2);
+        scene.add(blueLight);
+
+        resizePlanet();
+
+        // Mouse interaction
+
+        planetCanvas.addEventListener("pointerdown", event => {
+
+            dragging = true;
+
+            previousX = event.clientX;
+            previousY = event.clientY;
+
+            planetCanvas.setPointerCapture(event.pointerId);
+        });
+
+        planetCanvas.addEventListener("pointermove", event => {
+
+            if (!dragging) return;
+
+            const deltaX = event.clientX - previousX;
+            const deltaY = event.clientY - previousY;
+
+            targetRotationY += deltaX * 0.008;
+            targetRotationX += deltaY * 0.008;
+
+            previousX = event.clientX;
+            previousY = event.clientY;
+        });
+
+        function stopDragging() {
+            dragging = false;
+        }
+
+        planetCanvas.addEventListener("pointerup", stopDragging);
+        planetCanvas.addEventListener("pointercancel", stopDragging);
+        planetCanvas.addEventListener("lostpointercapture", stopDragging);
+
+        // Start animation
+
+        animatePlanet();
+    }
+
+
+    // =====================================
+    // 3. RESIZE 3D CANVAS
+    // =====================================
+
+    function resizePlanet() {
+
+        if (!renderer || !camera) return;
+
+        const width = planetCanvas.clientWidth;
+        const height = planetCanvas.clientHeight;
+
+        if (!width || !height) return;
+
+        renderer.setSize(width, height, false);
+
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+    }
+
+
+    // =====================================
+    // 4. CONTINUOUS ROTATION
+    // =====================================
+
+    function animatePlanet() {
+
+        animationId = requestAnimationFrame(animatePlanet);
+
+        if (!planet || !renderer) return;
+
+        // Automatic rotation
+
+        if (!dragging) {
+            targetRotationY += rotationSpeed;
+        }
+
+        // Smooth manual rotation
+
+        planet.rotation.y +=
+            (targetRotationY - planet.rotation.y) * 0.08;
+
+        planet.rotation.x +=
+            (targetRotationX - planet.rotation.x) * 0.08;
+
+        // Keep atmosphere aligned
+
+        atmosphere.rotation.copy(planet.rotation);
+
+        // Slowly rotate the orbital ring
+
+        ring.rotation.z += 0.001;
+
+        renderer.render(scene, camera);
+    }
+
+
+    // =====================================
+    // 5. JAVA SPRING BOOT API CONNECTION
+    // =====================================
+
+    async function loadAnalysis() {
+
+        const status = document.getElementById("connectionStatus");
+
+        try {
+
+            const healthResponse = await fetch("/api/health");
+
+            if (!healthResponse.ok) {
+                throw new Error("Backend health API failed");
+            }
+
+            const health = await healthResponse.json();
+
+            status.textContent = "● Connected";
+            status.style.color = "#62e9b2";
+
+            const response = await fetch("/api/analysis/summary");
+
+            if (!response.ok) {
+                throw new Error("Analysis API failed");
+            }
+
+            const data = await response.json();
+
+            document.getElementById("target").textContent =
+                data.target || "Not available";
+
+            document.getElementById("method").textContent =
+                data.method || "Not available";
+
+            document.getElementById("period").textContent =
+                data.periodDays + " days";
+
+            document.getElementById("period2").textContent =
+                data.periodDays + " days";
+
+            document.getElementById("duration").textContent =
+                data.transitDurationDays + " days";
+
+            document.getElementById("blsPower").textContent =
+                Number(data.blsPower).toExponential(3);
+
+            document.getElementById("result").textContent =
+                data.result || "Preliminary analysis";
+
+            document.getElementById("validation").textContent =
+                data.validation || "Further validation required.";
+
+        } catch (error) {
+
+            console.error("API Error:", error);
+
+            status.textContent = "● Backend unavailable";
+            status.style.color = "#ff8585";
+
+            document.getElementById("result").textContent =
+                "Unable to load analysis";
+
+            document.getElementById("validation").textContent =
+                "Please check that your Spring Boot application is running.";
+        }
+    }
+
+
+    // =====================================
+    // 6. LOAD REAL NASA TESS CSV DATA
+    // =====================================
+
+    let lightCurveChart = null;
+
+    async function loadLightCurve() {
+
+        const chartStatus = document.getElementById("chartStatus");
+        chartStatus.textContent = "Loading observations from the Java API...";
+
+        try {
+            const response = await fetch("/api/analysis/lightcurve");
+
+            if (!response.ok) {
+                throw new Error("Light-curve API returned HTTP " + response.status);
+            }
+
+            const observations = await response.json();
+
+            if (!Array.isArray(observations) || observations.length === 0) {
+                throw new Error("The API returned no observations.");
+            }
+
+            const points = observations
+                .filter(item =>
+                    Number.isFinite(Number(item.time_days)) &&
+                    Number.isFinite(Number(item.normalized_flux))
+                )
+                .map(item => ({
+                    x: Number(item.time_days),
+                    y: Number(item.normalized_flux)
+                }))
+                .sort((a, b) => a.x - b.x);
+
+            if (points.length === 0) {
+                throw new Error("No valid numeric light-curve points were found.");
+            }
+
+            const canvas = document.getElementById("lightCurveChart");
+            const ctx = canvas.getContext("2d");
+
+            if (lightCurveChart) {
+                lightCurveChart.destroy();
+            }
+
+            lightCurveChart = new Chart(ctx, {
+                type: "line",
+                data: {
+                    datasets: [{
+                        label: "Normalized Star Brightness",
+                        data: points,
+                        parsing: false,
+                        borderColor: "#55c9ff",
+                        backgroundColor: "rgba(85, 201, 255, 0.10)",
+                        borderWidth: 1.2,
+                        pointRadius: 0,
+                        pointHitRadius: 5,
+                        tension: 0,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: {
+                        mode: "nearest",
+                        intersect: false
+                    },
+                    scales: {
+                        x: {
+                            type: "linear",
+                            title: {
+                                display: true,
+                                text: "Time (Days)",
+                                color: "#c8d8f5"
+                            },
+                            ticks: {
+                                color: "#9daac8"
+                            },
+                            grid: {
+                                color: "rgba(150, 175, 220, 0.10)"
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: "Normalized Flux",
+                                color: "#c8d8f5"
+                            },
+                            ticks: {
+                                color: "#9daac8"
+                            },
+                            grid: {
+                                color: "rgba(150, 175, 220, 0.10)"
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: "#dceaff"
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return "Flux: " + context.parsed.y.toFixed(7);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            chartStatus.textContent =
+                "Loaded " + points.length.toLocaleString() +
+                " real TESS observations successfully.";
+
+        } catch (error) {
+            console.error("Light-curve loading error:", error);
+            chartStatus.textContent =
+                "Could not load light-curve data: " + error.message;
+        }
+    }
+
+
+    // =====================================
+    // 7. INITIALIZE EVERYTHING
+    // =====================================
+
+    window.addEventListener("resize", () => {
+        createStars();
+        resizePlanet();
+    });
+
+    createPlanet();
+    loadAnalysis();
+    loadLightCurve();
+
+</script>
+
+</body>
+</html>
