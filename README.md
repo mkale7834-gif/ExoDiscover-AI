@@ -145,3 +145,12 @@ http://localhost:8080/
 ## 📜 License
 
 This project is licensed under the MIT License. See the `LICENSE` file for details.
+## 🚀 Live Demo
+
+**Explore ExoDiscover AI online:**
+
+🌐 [Launch ExoDiscover AI](https://exodiscover-ai.onrender.com/)
+
+📂 [View Source Code on GitHub](https://github.com/mkale7834-gif/ExoDiscover-AI)
+
+> Note: The application is hosted on Render's free tier. The service may take a little time to wake up after inactivity.
